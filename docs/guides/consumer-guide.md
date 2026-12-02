@@ -311,7 +311,7 @@ result.summary();                                    // aggregate stats
 |------|--------|-----|
 | `casehub-platform` | `platform-api` | CloudEvent types, CDI event infrastructure, `ExpressionEvaluator` SPI |
 | `casehub-platform` | `platform-expression` | JQ/MVEL expression engines — test scope in runtime, deployers add to classpath when expressions are needed |
-| `casehub-engine` | `engine-api` | `CaseHub` SPI for case creation (via `DefaultCaseTrigger`) |
+| `casehub-engine` | `casehub-engine-ras-adapter` (in engine) | Optional bridge: `DefaultCaseTrigger` starts cases via `CaseHub`, `OutcomeRecorder` feeds case outcomes back. casehub-ras itself has no engine dependency; without the adapter, `NoOpCaseTrigger` logs a warning and starts no case. |
 | Drools 10.1.0 | `drools-model-codegen` | ras-drools module only |
 
 ---

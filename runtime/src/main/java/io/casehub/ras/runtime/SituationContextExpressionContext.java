@@ -5,11 +5,16 @@ import io.casehub.ras.api.SituationContext;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-final class SituationContextExpressionContext {
+/**
+ * Builds the expression context for a {@link SituationContext}. Public so that
+ * {@link io.casehub.ras.api.CaseTrigger} implementations outside this module can
+ * evaluate dynamic case data the same way.
+ */
+public final class SituationContextExpressionContext {
 
     private SituationContextExpressionContext() {}
 
-    static Map<String, Object> build(SituationContext context) {
+    public static Map<String, Object> build(SituationContext context) {
         Map<String, Object> ctx = new LinkedHashMap<>();
         ctx.put("situationId", context.situationId());
         ctx.put("correlationKey", context.correlationKey());
