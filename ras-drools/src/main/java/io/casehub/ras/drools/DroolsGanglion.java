@@ -27,6 +27,7 @@ import java.util.concurrent.TimeUnit;
 public class DroolsGanglion implements Ganglion {
 
     public static final String RESULT_CHANNEL = "results";
+    public static final String ACTIONS_CHANNEL = "actions";
 
     private final String ganglionId;
     private final Set<String> handledEventTypes;
@@ -85,7 +86,9 @@ public class DroolsGanglion implements Ganglion {
         }
 
         var collector = new ResultCollectorChannel();
+        var actionCollector = new ActionCollectingChannel();
         session.registerChannel(RESULT_CHANNEL, collector);
+        session.registerChannel(ACTIONS_CHANNEL, actionCollector);
         try {
             advanceClock(session, event);
             FactHandle ceHandle = session.insert(event);
@@ -98,6 +101,7 @@ public class DroolsGanglion implements Ganglion {
             session.delete(ceHandle);
         } catch (RuntimeException ex) {
             session.unregisterChannel(RESULT_CHANNEL);
+            session.unregisterChannel(ACTIONS_CHANNEL);
             if (sessionMode == SessionMode.EPHEMERAL) {
                 session.dispose();
             } else {
@@ -109,7 +113,18 @@ public class DroolsGanglion implements Ganglion {
         DetectionResult result = resultCollectionStrategy
                                          .resolve(collector.results(), ganglionId);
 
+        if (!actionCollector.actions().isEmpty()) {
+            var evidenceWithActions = new java.util.LinkedHashMap<>(result.evidence());
+            for (int i = 0; i < actionCollector.actions().size(); i++) {
+                evidenceWithActions.put("action/" + ganglionId + "/" + i,
+                        String.valueOf(actionCollector.actions().get(i)));
+            }
+            result = new DetectionResult(result.ganglionId(), result.confidence(),
+                    result.signal(), evidenceWithActions);
+        }
+
         session.unregisterChannel(RESULT_CHANNEL);
+        session.unregisterChannel(ACTIONS_CHANNEL);
         if (sessionMode == SessionMode.EPHEMERAL) {
             session.dispose();
         }
