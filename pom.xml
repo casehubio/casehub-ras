@@ -148,11 +148,6 @@
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>io.casehub</groupId>
-                <artifactId>casehub-engine-api</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
                 <groupId>io.cloudevents</groupId>
                 <artifactId>cloudevents-core</artifactId>
                 <version>4.0.1</version>

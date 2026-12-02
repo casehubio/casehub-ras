@@ -81,7 +81,7 @@ Expression compilation: `StringExpressionEvaluator` instances (`JQExpressionEval
 
 Three-layer architecture: ingestion, analysis, application. All feedback state is tenant-scoped.
 
-**Ingestion:** `OutcomeRecorder` implements `CaseOutcomeObserver` (from `casehub-engine-api`). Extracts `situationId`, `correlationKey` from `CaseOutcomeEvent.caseFileSnapshot()` (populated by `DefaultCaseTrigger`). Classifies outcome via `FeedbackConfig.classify()` and records to `OutcomeLedger`. Errors swallowed (best-effort).
+**Ingestion:** `OutcomeRecorder` (engine's `casehub-engine-ras-adapter`) implements `CaseOutcomeObserver` (from `casehub-engine-api`). Extracts `situationId`, `correlationKey` from `CaseOutcomeEvent.caseFileSnapshot()` (populated by `DefaultCaseTrigger`). Classifies outcome via `FeedbackConfig.classify()` and records to `OutcomeLedger`. Errors swallowed (best-effort).
 
 **Analysis:** `FeedbackAnalyzer` queries `OutcomeLedger.statistics()` and `OutcomeLedger.ganglionStatistics()` within the retention window. Returns `OutcomeStatistics` / `Map<String, GanglionOutcomeStatistics>`. Both implement `QualityMetrics` (shared `precision()`, `noiseRate()` computation).
 
@@ -130,7 +130,8 @@ CDI runtime. All beans are `@ApplicationScoped`.
 - `SituationEvaluator` — two-phase detection + OCC retry. Per-situation-instance `synchronized` locks via `ConcurrentHashMap<SituationInstanceKey, Object>`. Event reorder buffers via `ConcurrentHashMap<SituationInstanceKey, EventReorderBuffer>`.
 - `SituationDefinitionRegistry` — three-phase constructor (descriptor ganglia, CDI ganglia, situation registrations). Copy-on-write `RegistrySnapshot` for thread-safe reads. Compiles `StringExpressionEvaluator` instances into `CompiledExpression` via `ExpressionEngineRegistry`.
 - `DefaultRasTriggerPolicy` (`@DefaultBean`) — evaluates all 7 `ChainMode` variants. Maps `TriggerMode.FireOnce` to `TRIGGER`, `TriggerMode.Repeating` to `TRIGGER_AND_CONTINUE` (with cooldown check). Qualifying detections are those with signal >= `WEAK`.
-- `DefaultCaseTrigger` — resolves `CaseHub` bean by `(namespace, name, version)` match, calls `startCase()` with built input data. Supports dynamic case data expressions evaluated against `SituationContextExpressionContext`.
+- `NoOpCaseTrigger` — `@DefaultBean` fallback when no engine bridge is on the classpath; logs a warning and starts no case.
+- `DefaultCaseTrigger` (moved to engine's `casehub-engine-ras-adapter`, engine#1424) — resolves `CaseHub` bean by `(namespace, name, version)` match, calls `startCase()` with built input data. Supports dynamic case data expressions evaluated against `SituationContextExpressionContext`.
 - `DefaultSituationSource` — delegates to `SituationStore.findActive()`.
 - `RasEndpointRegistration` — registers `ras/situations` service endpoint on startup via `EndpointRegistry`.
 - `RasMetrics` — centralised Micrometer metrics. Optional: degrades to no-ops when no `MeterRegistry` is available (via `Instance<MeterRegistry>`).
@@ -156,7 +157,7 @@ CDI runtime. All beans are `@ApplicationScoped`.
 - `JqResultUnwrapper` — unwraps JQ expression results (which return `List`) into expected types.
 
 **Feedback loop beans:**
-- `OutcomeRecorder` — implements `CaseOutcomeObserver`. Extracts `situationId`/`correlationKey` from `caseFileSnapshot()`, classifies via `FeedbackConfig`, records to `OutcomeLedger`.
+- `OutcomeRecorder` (moved to engine's `casehub-engine-ras-adapter`, engine#1424) — implements `CaseOutcomeObserver`. Extracts `situationId`/`correlationKey` from `caseFileSnapshot()`, classifies via `FeedbackConfig`, records to `OutcomeLedger`.
 - `FeedbackAnalyzer` — queries `OutcomeLedger.statistics()` within retention window.
 - `FeedbackUpdateJob` — `@Scheduled(every = "${ras.feedback.update-interval:PT5M}")`. Iterates situations with feedback config, applies tuning strategies (threshold + priors), runs retention cleanup.
 - `FeedbackState` — `@ApplicationScoped`. Two `ConcurrentHashMap` maps for threshold and log-space prior overrides, keyed by `(id, tenancyId)`.
@@ -300,7 +301,7 @@ interface CaseTrigger {
 }
 ```
 
-`DefaultCaseTrigger` resolves the `CaseHub` CDI bean by `(namespace, name, version)` match against `CaseDefinition`, then calls `startCase()` with input data built from: `baseCaseData` + dynamic case data expressions + correlation metadata (`situationId`, `correlationKey`, `tenancyId`, `detections`) + `CaseInputContributor` outputs.
+`DefaultCaseTrigger` (engine's `casehub-engine-ras-adapter`) resolves the `CaseHub` CDI bean by `(namespace, name, version)` match against `CaseDefinition`, then calls `startCase()` with input data built from: `baseCaseData` + dynamic case data expressions + correlation metadata (`situationId`, `correlationKey`, `tenancyId`, `detections`) + `CaseInputContributor` outputs.
 
 ### RasTriggerPolicy — trigger evaluation
 
