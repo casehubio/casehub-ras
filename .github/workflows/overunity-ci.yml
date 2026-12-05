@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  repository_dispatch:
+    types: [cascade]
   workflow_dispatch:
     inputs:
       build_mode:
@@ -22,5 +24,7 @@ jobs:
   build:
     uses: mdproctor/overunity/.github/workflows/reactor.yml@main
     with:
-      build_mode: ${{ inputs.build_mode || 'full' }}
+      build_mode: ${{ github.event.client_payload.build_mode || inputs.build_mode || 'full' }}
+      source_run_id: ${{ github.event.client_payload.source_run_id || '' }}
+      source_repository: ${{ github.event.client_payload.source_repository || '' }}
     secrets: inherit
