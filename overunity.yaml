@@ -1,0 +1,5 @@
+org: casehubio
+build:
+  provider: maven
+  java-version: '21'
+  artifact-group: io/casehub
