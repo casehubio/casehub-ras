@@ -3,5 +3,7 @@ build:
   provider: maven
   java-version: '21'
   artifact-group: io/casehub
-
   cache-source: casehubio/casehub-all
+propagation: dag
+cascade-source: casehubio/casehub-all
+cascade-pipeline: docs/adhoc-topology.yaml
