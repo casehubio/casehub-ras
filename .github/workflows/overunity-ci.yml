@@ -15,10 +15,6 @@ on:
         options: [full, compile]
         default: full
 
-concurrency:
-  group: ci-${{ github.event.client_payload.cascade_id || github.ref }}
-  cancel-in-progress: false
-
 permissions:
   contents: write
   packages: read
